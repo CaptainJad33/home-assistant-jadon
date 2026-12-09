@@ -4,7 +4,7 @@
 
 # Jadon Pulse — intégration Home Assistant
 
-![Version 1.3.2](https://img.shields.io/badge/version-1.3.1-167d8d)
+![Version 1.3.2](https://img.shields.io/badge/version-1.3.2-167d8d)
 
 Intégration Home Assistant pour afficher les statistiques publiques de [jadon.fr](https://jadon.fr). Elle ne demande **aucun identifiant, aucun mot de passe et aucun accès MySQL** : elle lit uniquement les pages publiques du site.
 
