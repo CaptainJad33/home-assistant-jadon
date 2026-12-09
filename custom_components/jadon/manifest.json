@@ -1,7 +1,9 @@
 {
   "domain": "jadon",
   "name": "Jadon",
-  "codeowners": ["@CaptainJad33"],
+  "codeowners": [
+    "@CaptainJad33"
+  ],
   "config_flow": true,
   "documentation": "https://github.com/CaptainJad33/home-assistant-jadon",
   "issue_tracker": "https://github.com/CaptainJad33/home-assistant-jadon/issues",
