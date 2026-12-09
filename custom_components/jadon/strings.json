@@ -1,0 +1,21 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connexion au site public Jadon",
+        "description": "L'intégration lit uniquement les compteurs affichés publiquement sur le site. Aucun mot de passe, compte MySQL ou API PHP n'est nécessaire.",
+        "data": {
+          "base_url": "Adresse du site Jadon"
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Saisis une adresse HTTP ou HTTPS valide, sans identifiant ni mot de passe.",
+      "cannot_connect": "Impossible de joindre le site. Vérifie l'adresse et la connexion Internet de Home Assistant.",
+      "not_jadon": "Cette page ne semble pas être le site Jadon."
+    },
+    "abort": {
+      "already_configured": "Ce site Jadon est déjà configuré."
+    }
+  }
+}
