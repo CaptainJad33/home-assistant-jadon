@@ -1,127 +1,69 @@
-"""Parse public Jadon statistics from ordinary HTML pages.
-
-This module deliberately uses only Python's standard library. It does not call
-Jadon's database, a PHP API, or any authenticated/private endpoint.
-"""
+"""Parse public Jadon statistics from ordinary HTML pages."""
 
 from __future__ import annotations
 
 import re
 from html.parser import HTMLParser
-from typing import Any
 
 
-class _VisibleHTMLParser(HTMLParser):
-    """Collect visible page text and text inside selected CSS classes."""
+_NUMBER = r"(?P<count>\d[\d\s\u00a0\u202f]*)"
 
-    _SKIP_TAGS = {"script", "style", "noscript", "svg", "template"}
-    _VOID_TAGS = {
-        "area", "base", "br", "col", "embed", "hr", "img", "input", "link",
-        "meta", "param", "source", "track", "wbr",
-    }
-    _CAPTURE_CLASSES = {"hero-stats", "scores-stat-grid", "games-stat-grid", "played-games"}
+
+class _VisibleTextParser(HTMLParser):
+    """Collect visible text while ignoring scripts, styles and SVG content."""
+
+    _HIDDEN_TAGS = {"script", "style", "noscript", "svg", "template"}
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
-        self.text_parts: list[str] = []
-        self.class_text: dict[str, list[str]] = {}
-        self._tag_stack: list[tuple[str, bool]] = []
-        self._captures: list[dict[str, Any]] = []
+        self.parts: list[str] = []
+        self.hidden_depth = 0
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        attributes = dict(attrs)
-        inherited_skip = any(skipped for _, skipped in self._tag_stack)
-        skipped = inherited_skip or tag in self._SKIP_TAGS
-        depth = len(self._tag_stack) + 1
-
-        if not skipped:
-            classes = set((attributes.get("class") or "").split())
-            for class_name in classes.intersection(self._CAPTURE_CLASSES):
-                self._captures.append(
-                    {"class": class_name, "tag": tag, "depth": depth, "parts": []}
-                )
-
-        if tag not in self._VOID_TAGS:
-            self._tag_stack.append((tag, skipped))
-
-    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        self.handle_starttag(tag, attrs)
-        self.handle_endtag(tag)
-
-    def handle_data(self, data: str) -> None:
-        if any(skipped for _, skipped in self._tag_stack):
-            return
-        self.text_parts.append(data)
-        for capture in self._captures:
-            capture["parts"].append(data)
+        if tag.lower() in self._HIDDEN_TAGS:
+            self.hidden_depth += 1
+        elif not self.hidden_depth and tag.lower() in {
+            "br", "p", "div", "section", "article", "li", "h1", "h2", "h3"
+        }:
+            self.parts.append(" ")
 
     def handle_endtag(self, tag: str) -> None:
-        depth = len(self._tag_stack)
-        completed = [
-            capture
-            for capture in self._captures
-            if capture["depth"] == depth and capture["tag"] == tag
-        ]
-        for capture in completed:
-            value = _normalise_text(" ".join(capture["parts"]))
-            self.class_text.setdefault(capture["class"], []).append(value)
-            self._captures.remove(capture)
+        if tag.lower() in self._HIDDEN_TAGS and self.hidden_depth:
+            self.hidden_depth -= 1
+        elif not self.hidden_depth and tag.lower() in {
+            "p", "div", "section", "article", "li", "h1", "h2", "h3"
+        }:
+            self.parts.append(" ")
 
-        # Tolerate imperfectly nested HTML by closing back to the last matching tag.
-        for index in range(len(self._tag_stack) - 1, -1, -1):
-            if self._tag_stack[index][0] == tag:
-                del self._tag_stack[index:]
-                break
+    def handle_data(self, data: str) -> None:
+        if not self.hidden_depth and data.strip():
+            self.parts.append(data)
 
 
 def _normalise_text(value: str) -> str:
     value = value.replace("\xa0", " ").replace("\u202f", " ")
+    value = value.replace("\u2019", "'").replace("\u2018", "'")
     return re.sub(r"\s+", " ", value).strip()
 
 
-def _page_text(html: str) -> tuple[str, dict[str, list[str]]]:
-    parser = _VisibleHTMLParser()
+def _page_text(html: str) -> str:
+    parser = _VisibleTextParser()
     parser.feed(html or "")
     parser.close()
-    return _normalise_text(" ".join(parser.text_parts)), parser.class_text
+    return _normalise_text(" ".join(parser.parts))
 
 
 def _number_before_label(text: str, label_pattern: str) -> int | None:
     """Find a French-formatted integer immediately before a visible label."""
-    pattern = re.compile(
-        rf"(?<!\d)([0-9](?:[0-9\s\u00a0\u202f]*[0-9])?)\s*{label_pattern}(?!\w)",
-        re.IGNORECASE,
+    match = re.search(
+        rf"(?<!\d){_NUMBER}\s*(?:{label_pattern})(?!\w)",
+        text,
+        flags=re.IGNORECASE,
     )
-    match = pattern.search(text)
     if not match:
         return None
-    digits = re.sub(r"\D", "", match.group(1))
+    digits = re.sub(r"\D", "", match.group("count"))
     return int(digits) if digits else None
-
-
-def _first_stat_block(blocks: dict[str, list[str]], class_name: str) -> str:
-    values = blocks.get(class_name, [])
-    return values[0] if values else ""
-
-
-def _sum_play_counts(blocks: dict[str, list[str]]) -> int | None:
-    """Sum the all-time per-game counters displayed on the public scores page."""
-    values = blocks.get("played-games", [])
-    if not values:
-        return None
-
-    counts: list[int] = []
-    for block in values:
-        for match in re.finditer(
-            r"(?<!\d)([0-9](?:[0-9\s\u00a0\u202f]*[0-9])?)\s+parties\b",
-            block,
-            re.IGNORECASE,
-        ):
-            digits = re.sub(r"\D", "", match.group(1))
-            if digits:
-                counts.append(int(digits))
-
-    return sum(counts) if counts else None
 
 
 def parse_public_statistics(
@@ -129,43 +71,49 @@ def parse_public_statistics(
     games_html: str,
     highscores_html: str = "",
 ) -> dict[str, int | None]:
-    """Extract only statistics that Jadon renders on its public pages.
+    """Extract the counters rendered on Jadon public pages.
 
-    The homepage publishes the game, player and today's-score counters.
-    The games page publishes the current online count and today's plays.
-    The scores page publishes an all-time play count for each visible game;
-    their sum is the site's public all-time plays total.
+    The homepage contains the registered-user, games and daily-score cards.
+    The games catalogue contains the online count, today's plays and the
+    all-time total. On the current catalogue the daily counter is labelled
+    simply "Aujourd'hui", while the total is labelled "Parties jouées".
+    Looking for "Parties aujourd'hui" or summing leaderboard entries therefore
+    returns None even when the public page displays the counters.
 
-    A missing label stays None rather than being guessed or replaced by 0.
+    The optional third argument stays for backwards compatibility. Missing
+    labels remain None rather than being fabricated as zero.
     """
-    home_text, home_blocks = _page_text(home_html)
-    games_text, games_blocks = _page_text(games_html)
-    _, scores_blocks = _page_text(highscores_html)
+    home_text = _page_text(home_html)
+    games_text = _page_text(games_html)
 
-    hero_text = _first_stat_block(home_blocks, "hero-stats") or home_text
-    games_stats_text = (
-        _first_stat_block(games_blocks, "scores-stat-grid")
-        or _first_stat_block(games_blocks, "games-stat-grid")
-        or games_text
+    registered_players = _number_before_label(
+        home_text, r"Joueurs\b(?!\s*(?:class[eé]s|en\s+ligne))"
+    )
+    games_count = _number_before_label(home_text, r"Jeux\b")
+    scores_today = _number_before_label(home_text, r"Scores\s+aujourd'hui\b")
+
+    online_count = _number_before_label(
+        games_text, r"Joueurs\s+(?:en\s+ligne|actifs)\b"
+    )
+    if online_count is None:
+        online_count = _number_before_label(home_text, r"en\s+ligne\b")
+
+    today_plays = _number_before_label(games_text, r"Aujourd'hui\b")
+    total_games_played = _number_before_label(
+        games_text, r"Parties\s+jou[eé]es\b"
     )
 
     return {
-        "registered_players": _number_before_label(hero_text, r"Joueurs"),
-        "games_count": _number_before_label(hero_text, r"Jeux"),
-        "scores_today": _number_before_label(
-            hero_text, r"Scores\s+aujourd['’]hui"
-        ),
-        "online_count": _number_before_label(
-            games_stats_text, r"Joueurs\s+(?:en\s+ligne|actifs)"
-        ),
-        "today_plays": _number_before_label(
-            games_stats_text, r"Parties\s+aujourd['’]hui"
-        ),
-        "total_games_played": _sum_play_counts(scores_blocks),
+        "registered_players": registered_players,
+        "games_count": games_count,
+        "scores_today": scores_today,
+        "online_count": online_count,
+        "today_plays": today_plays,
+        "total_games_played": total_games_played,
     }
 
 
 def is_jadon_page(html: str) -> bool:
     """Return whether the fetched HTML looks like a Jadon page."""
-    text, _ = _page_text(html)
+    text = _page_text(html)
     return "jadon" in text.casefold() or "jadon.fr" in html.casefold()
