@@ -20,6 +20,7 @@ class JadonConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
     async def async_step_user(self, user_input: dict | None = None):
+        """Validate the public website URL and create the config entry."""
         errors: dict[str, str] = {}
 
         if user_input is not None:
@@ -34,15 +35,15 @@ class JadonConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     session = async_get_clientsession(self.hass)
                     timeout = aiohttp.ClientTimeout(total=15)
                     async with session.get(
-                        f"{base_url}/games.php", timeout=timeout
+                        f"{base_url}/games.php",
+                        timeout=timeout,
+                        headers={"User-Agent": "Home Assistant Jadon integration/1.3.0"},
                     ) as response:
                         response.raise_for_status()
                         body = await response.text()
                     if not is_jadon_page(body):
                         errors["base"] = "not_jadon"
                 except (aiohttp.ClientError, asyncio.TimeoutError, OSError):
-                    errors["base"] = "cannot_connect"
-                except Exception:
                     errors["base"] = "cannot_connect"
                 else:
                     if not errors:
