@@ -4,6 +4,13 @@ on:
   push:
     branches:
       - main
+    paths:
+      - 'custom_components/**'
+      - 'hacs.json'
+      - 'README.md'
+      - 'CHANGELOG.md'
+      - 'tests/**'
+      - 'brand/**'
   workflow_dispatch:
 
 permissions:
@@ -91,12 +98,12 @@ jobs:
           PY
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          version="$(python -c "import json; print(json.load(open('custom_components/jadon/manifest.json'))['version'])")"
           git add custom_components/jadon/manifest.json README.md CHANGELOG.md brand/icon.png custom_components/jadon/brand/icon.png
           if ! git diff --cached --quiet; then
             git commit -m "Release Jadon Pulse $version"
             git push origin HEAD:main
           fi
-          version="$(python -c "import json; print(json.load(open('custom_components/jadon/manifest.json'))['version'])")"
           target="$(git rev-parse HEAD)"
           if ! gh release view "$version" >/dev/null 2>&1; then
             gh release create "$version" --target "$target" --title "Jadon Pulse $version" --notes-file CHANGELOG.md
