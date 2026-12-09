@@ -1,5 +1,9 @@
 # Historique des versions
 
+## Jadon Pulse 1.3.3
+
+- Publication automatique depuis la branche main.
+
 ## Jadon Pulse 1.3.2
 
 - Publication automatique depuis la branche main.
