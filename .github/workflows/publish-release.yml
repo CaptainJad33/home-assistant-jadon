@@ -76,6 +76,7 @@ jobs:
               readme = readme_path.read_text(encoding='utf-8')
               readme = re.sub(r'Jadon Pulse [0-9]+\.[0-9]+\.[0-9]+', f'Jadon Pulse {version}', readme)
               readme = re.sub(r'Version [0-9]+\.[0-9]+\.[0-9]+', f'Version {version}', readme)
+              readme = re.sub(r'(badge/version-)[0-9]+\.[0-9]+\.[0-9]+', rf'\g<1>{version}', readme)
               readme_path.write_text(readme, encoding='utf-8')
           
           changelog_path = Path('CHANGELOG.md')
