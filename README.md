@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="logo.svg" alt="Logo Jadon" width="440">
+  <img src="brand/icon.png" alt="Icône officielle Jadon" width="160">
 </p>
 
 # Jadon Pulse — intégration Home Assistant
 
-![Version 1.3.0](https://img.shields.io/badge/version-1.3.0-167d8d)
+![Version 1.3.1](https://img.shields.io/badge/version-1.3.1-167d8d)
 
 Intégration Home Assistant pour afficher les statistiques publiques de [jadon.fr](https://jadon.fr). Elle ne demande **aucun identifiant, aucun mot de passe et aucun accès MySQL** : elle lit uniquement les pages publiques du site.
 
@@ -19,7 +19,7 @@ Intégration Home Assistant pour afficher les statistiques publiques de [jadon.f
 | Parties aujourd'hui | Compteur « Aujourd'hui » de /games.php |
 | Parties jouées | Total « Parties jouées » de /games.php |
 
-Les données sont actualisées toutes les **30 secondes**. Les identifiants internes des capteurs existants sont conservés pour limiter les doublons lors de la mise à jour. Si Jadon ne publie pas un compteur sur ses pages publiques, le capteur reste « Indisponible » plutôt que d'inventer une valeur.
+Les données sont actualisées toutes les **30 secondes**. Les identifiants internes des capteurs existants sont conservés pour limiter les doublons. Si Jadon ne publie pas un compteur sur ses pages publiques, le capteur reste « Indisponible » plutôt que d'inventer une valeur.
 
 ## Installation avec HACS
 
@@ -31,15 +31,9 @@ Les données sont actualisées toutes les **30 secondes**. Les identifiants inte
 5. Va dans **Paramètres → Appareils et services → Ajouter une intégration → Jadon**.
 6. Saisis https://jadon.fr.
 
-## Mise à jour depuis une ancienne version
+## Mises à jour automatiques
 
-Après l'installation de cette version, vérifie dans **Paramètres → Appareils et services → Jadon** que l'intégration est bien chargée. Les identifiants internes des six capteurs sont préservés pour éviter de recréer inutilement les entités.
-
-## Dépannage
-
-- **Un capteur indique Indisponible** : vérifie que les pages publiques sont accessibles depuis Home Assistant. Les attributs des capteurs indiquent les pages consultées et la fréquence de mise à jour.
-- **La page ne répond pas** : vérifie que Home Assistant peut accéder à https://jadon.fr.
-- **Les valeurs semblent anciennes** : le site peut mettre ses propres pages en cache ; l'intégration réessaie toutes les 30 secondes.
+Chaque push sur la branche principale déclenche une publication GitHub Release. Le workflow augmente automatiquement le numéro de correctif (par exemple 1.3.1 → 1.3.2) et publie les notes de version. HACS peut alors détecter une version plus récente et proposer sa mise à jour dans Home Assistant.
 
 ## Confidentialité
 
@@ -47,4 +41,4 @@ Aucun accès à phpMyAdmin ou à la base de données n'est utilisé. Aucun mot d
 
 ## Version
 
-**Jadon Pulse 1.3.0** — correction des compteurs de parties, parsing des compteurs français avec espaces, et logo JadonX dans le dépôt.
+**Jadon Pulse 1.3.1** — ajout de l'icône Jadon extraite de web-app-manifest-512x512.png et publication automatique des versions GitHub pour HACS.
