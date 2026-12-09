@@ -35,23 +35,23 @@ class JadonCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
 
     async def _fetch_page(self, path: str) -> str:
+        """Fetch one public page without blocking Home Assistant."""
         url = urljoin(self.base_url, path.lstrip("/"))
         timeout = aiohttp.ClientTimeout(total=15)
         async with self.session.get(
             url,
             timeout=timeout,
-            headers={"User-Agent": "Home Assistant Jadon integration/1.2"},
+            headers={"User-Agent": "Home Assistant Jadon integration/1.3.0"},
         ) as response:
             response.raise_for_status()
             return await response.text()
 
     async def _async_update_data(self) -> dict[str, Any]:
-        """Fetch public pages concurrently; never access the database."""
+        """Fetch homepage and catalogue; never access the database."""
         try:
-            home_result, games_result, scores_result = await asyncio.gather(
+            home_result, games_result = await asyncio.gather(
                 self._fetch_page("/"),
                 self._fetch_page("/games.php"),
-                self._fetch_page("/highscores.php"),
                 return_exceptions=True,
             )
 
@@ -64,13 +64,7 @@ class JadonCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             else:
                 home_html = home_result
 
-            scores_html = ""
-            if isinstance(scores_result, BaseException):
-                _LOGGER.debug("La page des scores Jadon est indisponible: %s", scores_result)
-            else:
-                scores_html = scores_result
-
-            statistics = parse_public_statistics(home_html, games_result, scores_html)
+            statistics = parse_public_statistics(home_html, games_result)
             if all(value is None for value in statistics.values()):
                 raise UpdateFailed(
                     "Aucune statistique publique reconnue sur jadon.fr. "
@@ -80,7 +74,7 @@ class JadonCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return {
                 **statistics,
                 "source": self.base_url.rstrip("/"),
-                "source_pages": ["/", "/games.php", "/highscores.php"],
+                "source_pages": ["/", "/games.php"],
                 "poll_interval_seconds": int(DEFAULT_SCAN_INTERVAL.total_seconds()),
             }
         except UpdateFailed:
