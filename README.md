@@ -1,45 +1,50 @@
-# Jadon — intégration Home Assistant
+<p align="center">
+  <img src="logo.svg" alt="Logo Jadon" width="440">
+</p>
 
-Intégration personnalisée pour afficher dans Home Assistant les statistiques publiques de https://jadon.fr.
+# Jadon Pulse — intégration Home Assistant
 
-Elle lit uniquement les pages HTML publiques du site. **Aucune connexion à MariaDB, aucun mot de passe et aucune API PHP ne sont nécessaires.**
+![Version 1.3.0](https://img.shields.io/badge/version-1.3.0-167d8d)
 
-## Statistiques
+Intégration Home Assistant pour afficher les statistiques publiques de [jadon.fr](https://jadon.fr). Elle ne demande **aucun identifiant, aucun mot de passe et aucun accès MySQL** : elle lit uniquement les pages publiques du site.
 
-| Entité Home Assistant | Source publique |
+## Capteurs
+
+| Capteur | Source |
 |---|---|
-| sensor.jadon_joueurs_inscrits | Compteur Joueurs de la page d'accueil |
-| sensor.jadon_jeux_disponibles | Compteur Jeux de la page d'accueil |
-| sensor.jadon_scores_aujourd_hui | Compteur Scores aujourd'hui de la page d'accueil |
-| sensor.jadon_joueurs_en_ligne | Compteur Joueurs actifs de /games.php |
-| sensor.jadon_parties_aujourd_hui | Compteur Parties aujourd'hui de /games.php |
-| sensor.jadon_parties_jouees | Somme des compteurs de parties par jeu affichés dans /highscores.php |
+| Jeux disponibles | Compteur de la page d'accueil |
+| Joueurs inscrits | Compteur de la page d'accueil |
+| Scores aujourd'hui | Compteur de la page d'accueil |
+| Joueurs en ligne | Compteur public de /games.php |
+| Parties aujourd'hui | Compteur « Aujourd'hui » de /games.php |
+| Parties jouées | Total « Parties jouées » de /games.php |
 
-Les pages sont relues toutes les **30 secondes**. Si un compteur n'est pas publié sur le site, son entité reste indisponible (unknown) plutôt que d'afficher une valeur inventée.
+Les données sont actualisées toutes les **30 secondes**. Les identifiants internes des capteurs existants sont conservés pour limiter les doublons lors de la mise à jour. Si Jadon ne publie pas un compteur sur ses pages publiques, le capteur reste « Indisponible » plutôt que d'inventer une valeur.
 
 ## Installation avec HACS
 
 1. Ouvre **HACS → Intégrations**.
-2. Ouvre le menu ⋮ puis **Dépôts personnalisés**.
-3. Ajoute l'adresse https://github.com/CaptainJad33/home-assistant-jadon avec la catégorie **Intégration**.
+2. Ouvre le menu **⋮ → Dépôts personnalisés**.
+3. Ajoute l'adresse du dépôt GitHub avec la catégorie **Intégration** :
+   https://github.com/CaptainJad33/home-assistant-jadon
 4. Recherche **Jadon**, installe l'intégration, puis redémarre Home Assistant.
-5. Va dans **Paramètres → Appareils et services → Ajouter une intégration**, recherche **Jadon** et saisis https://jadon.fr.
+5. Va dans **Paramètres → Appareils et services → Ajouter une intégration → Jadon**.
+6. Saisis https://jadon.fr.
 
-## Installation manuelle
+## Mise à jour depuis une ancienne version
 
-1. Télécharge l'archive ZIP de ce dépôt et décompresse-la.
-2. Copie le dossier custom_components/jadon dans /config/custom_components/ sur Home Assistant.
-3. Vérifie que le fichier manifest.json est présent dans ce dossier.
-4. Redémarre Home Assistant.
-5. Ajoute l'intégration **Jadon** depuis **Paramètres → Appareils et services** et saisis https://jadon.fr.
+Après l'installation de cette version, vérifie dans **Paramètres → Appareils et services → Jadon** que l'intégration est bien chargée. Les identifiants internes des six capteurs sont préservés pour éviter de recréer inutilement les entités.
 
-## Fonctionnement et limites
+## Dépannage
 
-- Pages lues : /, /games.php et /highscores.php.
-- Actualisation : 30 secondes.
-- Aucune dépendance Python externe : le parseur HTML utilise la bibliothèque standard de Python et le client HTTP de Home Assistant.
-- Le total des parties est calculé en additionnant les compteurs par jeu affichés sur la page publique des scores.
-- Si Jadon change les noms ou la structure HTML de ses compteurs, le parseur pourra nécessiter une mise à jour.
-- Les compteurs publics peuvent avoir un léger retard par rapport à la base de données.
+- **Un capteur indique Indisponible** : vérifie que les pages publiques sont accessibles depuis Home Assistant. Les attributs des capteurs indiquent les pages consultées et la fréquence de mise à jour.
+- **La page ne répond pas** : vérifie que Home Assistant peut accéder à https://jadon.fr.
+- **Les valeurs semblent anciennes** : le site peut mettre ses propres pages en cache ; l'intégration réessaie toutes les 30 secondes.
 
-Cette intégration ne contient aucun fichier du site Jadon, export SQL, mot de passe ni donnée privée de joueur.
+## Confidentialité
+
+Aucun accès à phpMyAdmin ou à la base de données n'est utilisé. Aucun mot de passe n'est demandé ou enregistré. Les seules requêtes sont des lectures HTTP des pages publiques / et /games.php.
+
+## Version
+
+**Jadon Pulse 1.3.0** — correction des compteurs de parties, parsing des compteurs français avec espaces, et logo JadonX dans le dépôt.
