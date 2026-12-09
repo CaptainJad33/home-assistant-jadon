@@ -4,6 +4,7 @@
   "codeowners": ["@CaptainJad33"],
   "config_flow": true,
   "documentation": "https://github.com/CaptainJad33/home-assistant-jadon",
+  "issue_tracker": "https://github.com/CaptainJad33/home-assistant-jadon/issues",
   "iot_class": "cloud_polling",
   "requirements": [],
   "version": "1.2.0"
