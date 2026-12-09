@@ -1,5 +1,9 @@
 # Historique des versions
 
+## Jadon Pulse 1.3.2
+
+- Publication automatique depuis la branche main.
+
 ## Jadon Pulse 1.3.1
 
 - Ajoute l'icône officielle de Jadon extraite de Jad.zip : web-app-manifest-512x512.png.
