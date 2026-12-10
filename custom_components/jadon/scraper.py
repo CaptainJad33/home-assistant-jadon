@@ -40,6 +40,66 @@ class _VisibleTextParser(HTMLParser):
             self.parts.append(data)
 
 
+class _OnlineUsersParser(HTMLParser):
+    """Extract usernames from Jadon’s public footer list (ul.online-users)."""
+
+    _VOID_TAGS = {
+        "area", "base", "br", "col", "embed", "hr", "img", "input",
+        "link", "meta", "param", "source", "track", "wbr",
+    }
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.list_depth = 0
+        self.anchor_tags: list[str] = []
+        self.current_username_parts: list[str] = []
+        self.usernames: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        tag = tag.lower()
+
+        if self.anchor_tags:
+            if tag not in self._VOID_TAGS:
+                self.anchor_tags.append(tag)
+            return
+
+        if self.list_depth:
+            if tag == "ul":
+                self.list_depth += 1
+            elif tag == "a":
+                self.anchor_tags = ["a"]
+                self.current_username_parts = []
+            return
+
+        if tag == "ul":
+            classes = dict(attrs).get("class") or ""
+            if "online-users" in classes.split():
+                self.list_depth = 1
+
+    def handle_endtag(self, tag: str) -> None:
+        tag = tag.lower()
+
+        if self.anchor_tags:
+            for index in range(len(self.anchor_tags) - 1, -1, -1):
+                if self.anchor_tags[index] == tag:
+                    del self.anchor_tags[index:]
+                    break
+
+            if not self.anchor_tags:
+                username = _normalise_text("".join(self.current_username_parts))
+                if username:
+                    self.usernames.append(username)
+                self.current_username_parts = []
+            return
+
+        if self.list_depth and tag == "ul":
+            self.list_depth -= 1
+
+    def handle_data(self, data: str) -> None:
+        if self.anchor_tags:
+            self.current_username_parts.append(data)
+
+
 def _normalise_text(value: str) -> str:
     value = value.replace("\xa0", " ").replace("\u202f", " ")
     value = value.replace("\u2019", "'").replace("\u2018", "'")
@@ -51,6 +111,22 @@ def _page_text(html: str) -> str:
     parser.feed(html or "")
     parser.close()
     return _normalise_text(" ".join(parser.parts))
+
+
+def _online_usernames(html: str) -> list[str]:
+    """Return unique public usernames listed in the page footer."""
+    parser = _OnlineUsersParser()
+    parser.feed(html or "")
+    parser.close()
+
+    usernames: list[str] = []
+    seen: set[str] = set()
+    for username in parser.usernames:
+        key = username.casefold()
+        if key not in seen:
+            seen.add(key)
+            usernames.append(username)
+    return usernames
 
 
 def _number_before_label(text: str, label_pattern: str) -> int | None:
@@ -70,18 +146,16 @@ def parse_public_statistics(
     home_html: str,
     games_html: str,
     highscores_html: str = "",
-) -> dict[str, int | None]:
-    """Extract the counters rendered on Jadon public pages.
+) -> dict[str, int | list[str] | None]:
+    """Extract public counters and usernames displayed in Jadon’s footer.
 
     The homepage contains the registered-user, games and daily-score cards.
     The games catalogue contains the online count, today's plays and the
-    all-time total. On the current catalogue the daily counter is labelled
-    simply "Aujourd'hui", while the total is labelled "Parties jouées".
-    Looking for "Parties aujourd'hui" or summing leaderboard entries therefore
-    returns None even when the public page displays the counters.
+    all-time total. Its shared footer also publishes usernames inside
+    ul.online-users, so no database or authenticated endpoint is required.
 
     The optional third argument stays for backwards compatibility. Missing
-    labels remain None rather than being fabricated as zero.
+    counters remain None rather than being fabricated as zero.
     """
     home_text = _page_text(home_html)
     games_text = _page_text(games_html)
@@ -103,11 +177,16 @@ def parse_public_statistics(
         games_text, r"Parties\s+jou[eé]es\b"
     )
 
+    online_players = _online_usernames(games_html)
+    if not online_players:
+        online_players = _online_usernames(home_html)
+
     return {
         "registered_players": registered_players,
         "games_count": games_count,
         "scores_today": scores_today,
         "online_count": online_count,
+        "online_players": online_players,
         "today_plays": today_plays,
         "total_games_played": total_games_played,
     }

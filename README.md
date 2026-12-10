@@ -19,6 +19,8 @@ Intégration Home Assistant pour afficher les statistiques publiques de [jadon.f
 | Parties aujourd'hui | Compteur « Aujourd'hui » de /games.php |
 | Parties jouées | Total « Parties jouées » de /games.php |
 
+Le capteur sensor.jadon_joueurs_en_ligne expose également l'attribut **joueurs_connectes**, une liste des pseudonymes affichés dans la section publique « En ligne maintenant » du pied de page de Jadon.
+
 Les données sont actualisées toutes les **30 secondes**. Les identifiants internes des capteurs existants sont conservés pour limiter les doublons. Si Jadon ne publie pas un compteur sur ses pages publiques, le capteur reste « Indisponible » plutôt que d'inventer une valeur.
 
 ## Installation avec HACS
@@ -37,7 +39,7 @@ Chaque push sur la branche principale déclenche une publication GitHub Release.
 
 ## Confidentialité
 
-Aucun accès à phpMyAdmin ou à la base de données n'est utilisé. Aucun mot de passe n'est demandé ou enregistré. Les seules requêtes sont des lectures HTTP des pages publiques / et /games.php.
+Aucun accès à phpMyAdmin ou à la base de données n'est utilisé. Aucun mot de passe n'est demandé ou enregistré. Les seules requêtes sont des lectures HTTP des pages publiques / et /games.php ; les pseudonymes sont extraits de la liste publique affichée dans le pied de page.
 
 ## Version
 

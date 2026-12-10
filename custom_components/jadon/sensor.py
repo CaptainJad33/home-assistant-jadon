@@ -107,11 +107,19 @@ class JadonSensor(CoordinatorEntity[JadonCoordinator], SensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        """Expose the public source and polling details."""
+        """Expose public source details and online usernames."""
         data: dict[str, Any] = self.coordinator.data or {}
-        return {
+        attributes: dict[str, Any] = {
             "source": data.get("source"),
             "pages_lues": data.get("source_pages", []),
             "actualisation_secondes": data.get("poll_interval_seconds"),
             "type_de_donnees": "statistiques visibles publiquement sur jadon.fr",
         }
+
+        if self._key == "online_count":
+            usernames = data.get("online_players", [])
+            attributes["joueurs_connectes"] = (
+                usernames if isinstance(usernames, list) else []
+            )
+
+        return attributes
