@@ -6,41 +6,89 @@
 
 ![Version 1.3.4](https://img.shields.io/badge/version-1.3.4-167d8d)
 
-Intégration Home Assistant pour afficher les statistiques publiques de [jadon.fr](https://jadon.fr). Elle ne demande **aucun identifiant, aucun mot de passe et aucun accès MySQL** : elle lit uniquement les pages publiques du site.
+Une intégration Home Assistant pour suivre l'activité publique de [jadon.fr](https://jadon.fr), directement depuis un appareil Jadon dans Home Assistant.
 
-## Capteurs
+**Aucun compte, mot de passe, accès phpMyAdmin ou identifiant MySQL n'est nécessaire.** L'intégration lit seulement les pages accessibles publiquement sur le site.
 
-| Capteur | Source |
+## Ce qui est inclus
+
+### Statistiques du site
+
+| Entité | Description |
 |---|---|
-| Jeux disponibles | Compteur de la page d'accueil |
-| Joueurs inscrits | Compteur de la page d'accueil |
-| Scores aujourd'hui | Compteur de la page d'accueil |
-| Joueurs en ligne | Compteur public de /games.php |
-| Parties aujourd'hui | Compteur « Aujourd'hui » de /games.php |
-| Parties jouées | Total « Parties jouées » de /games.php |
+| sensor.jadon_joueurs_en_ligne | Nombre de joueurs actuellement connectés |
+| sensor.jadon_joueurs_inscrits | Nombre de joueurs inscrits |
+| sensor.jadon_jeux_disponibles | Nombre de jeux publiés |
+| sensor.jadon_parties_jouees | Nombre total de parties jouées |
+| sensor.jadon_scores_aujourd_hui | Scores publiés aujourd'hui |
+| sensor.jadon_parties_aujourd_hui | Parties jouées aujourd'hui |
 
-Le capteur sensor.jadon_joueurs_en_ligne expose également l'attribut **joueurs_connectes**, une liste des pseudonymes affichés dans la section publique « En ligne maintenant » du pied de page de Jadon.
+Les identifiants des six capteurs historiques sont conservés.
 
-Les données sont actualisées toutes les **30 secondes**. Les identifiants internes des capteurs existants sont conservés pour limiter les doublons. Si Jadon ne publie pas un compteur sur ses pages publiques, le capteur reste « Indisponible » plutôt que d'inventer une valeur.
+### Nouveaux capteurs calculés et techniques
+
+| Entité | Description |
+|---|---|
+| sensor.jadon_pseudos_visibles_en_ligne | Nombre de pseudos présents dans la liste publique |
+| sensor.jadon_part_des_inscrits_connectes | Pourcentage des inscrits actuellement en ligne |
+| sensor.jadon_parties_par_joueur_inscrit | Total des parties divisé par les joueurs inscrits |
+| sensor.jadon_statistiques_disponibles | Nombre de compteurs récupérés, sur 6 |
+| sensor.jadon_temps_de_reponse_jadon | Durée de récupération des deux pages, en millisecondes |
+| sensor.jadon_derniere_actualisation | Date et heure de la dernière récupération réussie |
+
+Les valeurs calculées restent indisponibles lorsque les données nécessaires ne sont pas publiées, au lieu d'afficher un résultat trompeur.
+
+### Disponibilité et actualisation
+
+- binary_sensor.jadon_site_accessible indique si la dernière récupération a réussi.
+- button.jadon_actualiser_maintenant lance une actualisation immédiate.
+- Les données sont actualisées toutes les 30 secondes.
+- Si une page est temporairement inaccessible, les données de l'autre page continuent d'être utilisées.
+
+Le capteur sensor.jadon_joueurs_en_ligne possède aussi les attributs :
+- joueurs_connectes : liste des pseudos publiés dans le pied de page ;
+- nombre_pseudos_recuperes : nombre de pseudos extraits ;
+- liste_pseudos_lue : indique si la liste publique a bien été trouvée.
+
+Les capteurs exposent également la source, les pages lues, les erreurs de pages, la latence et l'heure de récupération.
+
+## Exemple de carte Lovelace
+
+Ajoute une carte **Manuelle** dans ton tableau de bord :
+
+~~~yaml
+type: markdown
+title: Joueurs connectés sur Jadon
+content: |
+  {% set joueurs = state_attr('sensor.jadon_joueurs_en_ligne', 'joueurs_connectes') or [] %}
+  {% if joueurs %}
+    {% for joueur in joueurs %}
+      - 🟢 **{{ joueur }}**
+    {% endfor %}
+  {% else %}
+    Aucun joueur connecté
+  {% endif %}
+~~~
 
 ## Installation avec HACS
 
 1. Ouvre **HACS → Intégrations**.
 2. Ouvre le menu **⋮ → Dépôts personnalisés**.
-3. Ajoute l'adresse du dépôt GitHub avec la catégorie **Intégration** :
-   https://github.com/CaptainJad33/home-assistant-jadon
-4. Recherche **Jadon**, installe l'intégration, puis redémarre Home Assistant.
+3. Ajoute le dépôt https://github.com/CaptainJad33/home-assistant-jadon avec la catégorie **Intégration**.
+4. Installe **Jadon**, puis redémarre Home Assistant.
 5. Va dans **Paramètres → Appareils et services → Ajouter une intégration → Jadon**.
 6. Saisis https://jadon.fr.
 
-## Mises à jour automatiques
+## Confidentialité et fonctionnement
 
-Chaque push sur la branche principale déclenche une publication GitHub Release. Le workflow augmente automatiquement le numéro de correctif (par exemple 1.3.1 → 1.3.2) et publie les notes de version. HACS peut alors détecter une version plus récente et proposer sa mise à jour dans Home Assistant.
+L'intégration ne se connecte jamais à la base SQL du site et ne tente pas d'utiliser une API privée. Elle lit les pages publiques / et /games.php, analyse les compteurs visibles et extrait les pseudos uniquement depuis la liste publique du pied de page.
 
-## Confidentialité
+Les diagnostics Home Assistant n'incluent pas les pseudos. Aucun historique de joueurs n'est créé ou envoyé ailleurs.
 
-Aucun accès à phpMyAdmin ou à la base de données n'est utilisé. Aucun mot de passe n'est demandé ou enregistré. Les seules requêtes sont des lectures HTTP des pages publiques / et /games.php ; les pseudonymes sont extraits de la liste publique affichée dans le pied de page.
+## Développement
 
-## Version
+Les tests du parseur se lancent avec :
 
-**Jadon Pulse 1.3.4** — ajout de l'icône Jadon extraite de web-app-manifest-512x512.png et publication automatique des versions GitHub pour HACS.
+~~~bash
+python -m unittest discover -s tests -v
+~~~

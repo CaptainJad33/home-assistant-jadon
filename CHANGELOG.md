@@ -2,7 +2,7 @@
 
 ## Jadon Pulse 1.3.4
 
-- Publication automatique depuis la branche main.
+- Ajout des pseudos publics des joueurs connectés dans les attributs du capteur correspondant.
 
 ## Jadon Pulse 1.3.3
 
@@ -14,10 +14,10 @@
 
 ## Jadon Pulse 1.3.1
 
-- Ajoute l'icône officielle de Jadon extraite de Jad.zip : web-app-manifest-512x512.png.
+- Ajoute l'icône officielle de Jadon extraite de web-app-manifest-512x512.png.
 - Ajoute les ressources de marque pour HACS et Home Assistant.
 - Automatise la publication d'une GitHub Release à chaque mise à jour de la branche principale.
-- Incrémente automatiquement le numéro de correctif afin que HACS puisse détecter la mise à jour.
+- Incrémente automatiquement le numéro de correctif afin que HACS puisse détecter une mise à jour.
 
 ## Jadon Pulse 1.3.0
 
@@ -26,5 +26,4 @@
 - Gère les nombres français avec espaces, par exemple 7 665.
 - Conserve les identifiants des six capteurs existants.
 - Actualisation toutes les 30 secondes.
-- Ajoute le visuel temporaire JadonX dans le dépôt et la documentation.
 - Aucun identifiant ou mot de passe n'est nécessaire.

@@ -1,5 +1,3 @@
-"""Config flow for the public Jadon website integration."""
-
 from __future__ import annotations
 
 import asyncio
@@ -15,12 +13,9 @@ from .scraper import is_jadon_page
 
 
 class JadonConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
-    """Configure a public Jadon website URL. No DB credentials are requested."""
-
     VERSION = 1
 
     async def async_step_user(self, user_input: dict | None = None):
-        """Validate the public website URL and create the config entry."""
         errors: dict[str, str] = {}
 
         if user_input is not None:
@@ -37,7 +32,7 @@ class JadonConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     async with session.get(
                         f"{base_url}/games.php",
                         timeout=timeout,
-                        headers={"User-Agent": "Home Assistant Jadon integration/1.3.0"},
+                        headers={"User-Agent": "Home Assistant Jadon integration/1.4"},
                     ) as response:
                         response.raise_for_status()
                         body = await response.text()
@@ -54,13 +49,7 @@ class JadonConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                             data={CONF_BASE_URL: base_url},
                         )
 
-        schema = vol.Schema(
-            {
-                vol.Required(CONF_BASE_URL, default=DEFAULT_BASE_URL): str,
-            }
-        )
-        return self.async_show_form(
-            step_id="user",
-            data_schema=schema,
-            errors=errors,
-        )
+        schema = vol.Schema({
+            vol.Required(CONF_BASE_URL, default=DEFAULT_BASE_URL): str
+        })
+        return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
