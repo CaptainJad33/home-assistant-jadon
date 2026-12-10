@@ -1,5 +1,9 @@
 # Historique des versions
 
+## Jadon Pulse 1.3.5
+
+- Publication automatique depuis la branche main.
+
 ## Jadon Pulse 1.3.4
 
 - Ajout des pseudos publics des joueurs connectés dans les attributs du capteur correspondant.

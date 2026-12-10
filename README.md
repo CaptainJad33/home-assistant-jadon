@@ -4,7 +4,7 @@
 
 # Jadon Pulse — intégration Home Assistant
 
-![Version 1.3.4](https://img.shields.io/badge/version-1.3.4-167d8d)
+![Version 1.3.5](https://img.shields.io/badge/version-1.3.5-167d8d)
 
 Une intégration Home Assistant pour suivre l'activité publique de [jadon.fr](https://jadon.fr), directement depuis un appareil Jadon dans Home Assistant.
 
